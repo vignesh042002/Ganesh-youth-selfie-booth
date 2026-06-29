@@ -1,5 +1,7 @@
 import streamlit as st
 from PIL import Image
+from io import BytesIO
+import os
 
 st.set_page_config(page_title="Ganesh Selfie Booth", page_icon="🙏")
 
@@ -13,29 +15,40 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file:
 
+    # Load uploaded image
     user_img = Image.open(uploaded_file).convert("RGBA")
 
-    frame = Image.open("frame.png").convert("RGBA")
-
     # Resize selfie
-    user_img = user_img.resize((700, 700))
+    user_img.thumbnail((700, 700))
 
-    # Create background
-    background = Image.new("RGBA", frame.size, (255, 255, 255, 255))
+    # Check whether frame exists
+    if os.path.exists("frame.png"):
 
-    # Center selfie
-    x = (frame.width - user_img.width) // 2
-    y = (frame.height - user_img.height) // 2
+        frame = Image.open("frame.png").convert("RGBA")
 
-    background.paste(user_img, (x, y))
+        background = Image.new("RGBA", frame.size, (255, 255, 255, 255))
 
-    # Overlay frame
-    final = Image.alpha_composite(background, frame)
+        x = (frame.width - user_img.width) // 2
+        y = (frame.height - user_img.height) // 2
 
-    st.image(final)
+        background.paste(user_img, (x, y), user_img)
+
+        final = Image.alpha_composite(background, frame)
+
+    else:
+        st.warning("⚠ frame.png not found. Showing uploaded image only.")
+        final = user_img
+
+    st.image(final, use_container_width=True)
+
+    # Save image to bytes
+    buf = BytesIO()
+    final.save(buf, format="PNG")
+    byte_im = buf.getvalue()
 
     st.download_button(
-        "📥 Download",
-        data=final.tobytes(),
-        file_name="Ganesh_Selfie.png"
+        label="📥 Download Image",
+        data=byte_im,
+        file_name="Ganesh_Selfie.png",
+        mime="image/png"
     )
